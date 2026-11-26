@@ -2,7 +2,7 @@
 
 **WeOracle** — платформа для сбора анонимного экспертного консенсуса по методу **Wideband Delphi**: независимые оценки экспертов в несколько раундов, разброс/расхождение мнений виден без раскрытия авторства, итог — диапазон значений и документ для принятия решения (CAPEX, сроки, бюджет, контрактные цены, техноготовность и т.п.).
 
-SvelteKit-приложение, развёрнутое на Cloudflare Workers через `@sveltejs/adapter-cloudflare`. Весь UI собран из компонентов пакета [`stylist-svelte`](../stylist-svelte) (домен `wbd`) — `weoracle.online` сам по себе является тонким слоем роутинга, серверной логики и данных поверх этой библиотеки.
+SvelteKit-приложение, развёрнутое на Cloudflare Workers через `@sveltejs/adapter-cloudflare`. Весь UI собран из компонентов пакета [`stylist-svelte`](../.stylist/lib/stylist-svelte) (домен `wbd`) — `weoracle.online` сам по себе является тонким слоем роутинга, серверной логики и данных поверх этой библиотеки.
 
 ## Стек
 
@@ -49,7 +49,7 @@ yarn install
 ## Development
 
 ```bash
-yarn workspace weoracle-online dev
+yarn dev
 ```
 
 Локальные секреты (Resend API key, admin-логин) — в `.dev.vars` (не коммитится). Cloudflare-биндинги (D1/KV) на dev-сервере эмулируются через `platformProxy`, настроенный в `svelte.config.js` на `wrangler.platform.jsonc`, с персистентным локальным состоянием (`persist: true`).
@@ -57,8 +57,8 @@ yarn workspace weoracle-online dev
 ## Build & deploy
 
 ```bash
-yarn workspace weoracle-online build     # vite build -> .svelte-kit/cloudflare (worker + assets)
-yarn workspace weoracle-online deploy    # build + wrangler deploy
+yarn build     # vite build -> .svelte-kit/cloudflare (worker + assets)
+yarn deploy    # build + wrangler deploy
 ```
 
 `wrangler deploy` требует авторизации (`npx wrangler login`) и использует `wrangler.jsonc` в этой директории (полная конфигурация — с D1/KV/R2-биндингами, кастомными доменами и Workers-ассетами).
@@ -72,6 +72,6 @@ yarn workspace weoracle-online deploy    # build + wrangler deploy
 - **Публичный API пакета** (`import { X } from 'stylist-svelte'`) — резолвится через `node_modules/stylist-svelte` (симлинк на пакет, yarn workspaces) и его `exports`/`svelte`-поле на собранный `dist/index.js`. Требует пересборки `dist` (`yarn workspace stylist-svelte build`) при каждой правке компонента.
 - **Alias `$stylist`** (указывает напрямую на `../stylist-svelte/src/lib`, настроен в `vite.config.ts` и `svelte.config.js`, с добавлением корня `stylist-svelte` в `server.fs.allow`) — обходит `dist`, резолвится прямо на исходный `.svelte`/`.ts`-файл конкретного компонента: `$stylist/<domain>/component/<joint>/<family>/index.svelte`, типы/функции — `$stylist/<domain>/type/object/<family>` или `$stylist/<domain>/function/transform/<family>` (без расширения, резолвится на `index.ts`).
 
-**В этом приложении используется только `$stylist`** — каждый импорт из `stylist-svelte` в `src/` указывает на конкретный файл в `../stylist-svelte/src/lib/**`. Это соответствует обязательной Development Server Policy из `packages/AGENTS.md`: hot-reload-связка рассчитана на потребление `stylist-svelte/src/**`, и пересборка `dist` во время работы над `weoracle.online`/`stylist-svelte` явно запрещена (может рассинхронизировать уже запущенный dev-сервер). Правка organism-компонента в `stylist-svelte` подхватывается hot-reload'ом сразу, без `yarn lib:build`. Обратная сторона: приложение опирается на внутреннюю структуру пакета напрямую, а не на его публикуемый `exports`-контракт — при переименовании/переносе family-папки в `stylist-svelte` импорт в weoracle.online нужно поправить руками (типизация всё равно ловит расхождение через `svelte-check`).
+**В приложении используется `$stylist`**, который разрешается в `dist` полной сборки `../.stylist/lib/stylist-svelte`. Зависимость `portal:` связывает сайт с готовым пакетом на D:, включая домен `wbd`; рабочие исходники библиотеки сайту не нужны. Они находятся в `D:/2026/vps/stylist`. После доставки новой сборки выполните `yarn stylist:update weoracle` из корня Cloudflare.
 
 После изменения биндингов в `wrangler.jsonc` нужно перегенерировать типы: `yarn cf-typegen` (пишет `worker-configuration.d.ts`, тип `Env`, используемый в `src/app.d.ts` как `App.Platform.env`).

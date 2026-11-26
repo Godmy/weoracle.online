@@ -30,6 +30,6 @@
 		"wrangler": "^4.130.0"
 	},
 	"dependencies": {
-		"stylist-svelte": "portal:../stylist-svelte"
+		"stylist-svelte": "portal:../.stylist/lib/stylist-svelte"
 	}
 }

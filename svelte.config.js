@@ -1,19 +1,25 @@
 import adapter from '@sveltejs/adapter-cloudflare';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { moduleAliases } from '../stylist-svelte/scripts/prepare-module-sources.mjs';
+import { dirname } from 'node:path';
+import { createRequire } from 'node:module';
 
-const projectRoot = dirname(fileURLToPath(import.meta.url));
-const stylistRoot = resolve(projectRoot, '../stylist-svelte');
-const stylistLib = resolve(stylistRoot, 'src/lib');
+const stylistLib = dirname(createRequire(import.meta.url).resolve('stylist-svelte'));
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
 	preprocess: vitePreprocess(),
 	kit: {
+		typescript: {
+			config(tsconfig) {
+				const svelteDir = dirname(createRequire(import.meta.url).resolve('svelte/package.json'));
+				tsconfig.compilerOptions.paths = {
+					...tsconfig.compilerOptions.paths,
+					svelte: [svelteDir],
+					'svelte/*': [svelteDir + '/*']
+				};
+			}
+		},
 		alias: {
-			...moduleAliases(stylistRoot),
 			$stylist: stylistLib
 		},
 		adapter: adapter({

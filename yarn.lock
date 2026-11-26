@@ -1651,9 +1651,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stylist-svelte@portal:../stylist-svelte::locator=weoracle-online%40workspace%3A.":
+"stylist-svelte@portal:../.stylist/lib/stylist-svelte::locator=weoracle-online%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "stylist-svelte@portal:../stylist-svelte::locator=weoracle-online%40workspace%3A."
+  resolution: "stylist-svelte@portal:../.stylist/lib/stylist-svelte::locator=weoracle-online%40workspace%3A."
   dependencies:
     marked: "npm:^17.0.0"
   peerDependencies:
@@ -1879,7 +1879,7 @@ __metadata:
     "@types/node": "npm:^26.5.0"
     prettier: "npm:^3.9.6"
     prettier-plugin-svelte: "npm:^4.1.1"
-    stylist-svelte: "portal:../stylist-svelte"
+    stylist-svelte: "portal:../.stylist/lib/stylist-svelte"
     svelte: "npm:^5.56.1"
     svelte-check: "npm:^4.6.0"
     typescript: "npm:^6.0.3"

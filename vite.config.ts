@@ -1,28 +1,21 @@
-import { sveltekit } from '@sveltejs/kit/vite';
-import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
-import { moduleAliases } from '../stylist-svelte/scripts/prepare-module-sources.mjs';
+import { dirname } from 'node:path';
+import { createRequire } from 'node:module';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig, searchForWorkspaceRoot } from 'vite';
 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
-const stylistRoot = resolve(projectRoot, '../stylist-svelte');
-const stylistLib = resolve(stylistRoot, 'src/lib');
+const builtLibrary = dirname(createRequire(import.meta.url).resolve('stylist-svelte'));
 
 export default defineConfig({
 	plugins: [sveltekit()],
 	resolve: {
-		alias: {
-			...moduleAliases(stylistRoot),
-			$stylist: stylistLib
-		},
-		// One Svelte runtime for the site and the sibling library sources.
-		dedupe: ['svelte']
+		// One Svelte runtime for the site and the installed library.
+		dedupe: ['svelte', '@sveltejs/kit', 'marked', 'maplibre-gl']
 	},
 	server: {
 		port: 5179,
 		strictPort: true,
-		fs: {
-			allow: [projectRoot, stylistRoot]
-		}
+		fs: { allow: [searchForWorkspaceRoot(projectRoot), builtLibrary] }
 	}
 });

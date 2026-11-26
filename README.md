@@ -12,7 +12,7 @@ SvelteKit-приложение, развёрнутое на Cloudflare Workers �
 - **Cloudflare KV** — одноразовые токены passwordless-входа (magic link) и rate-limit неудачных попыток admin-логина.
 - **Cloudflare R2** — бакет `weoracle-online` объявлен в `wrangler.jsonc` (binding `BUCKET`), но в коде приложения пока не используется; статические изображения на данный момент лежат в `static/`.
 - **Resend** — исходящая почта (приглашения, magic-link, заявки с лендинга) через прямой HTTP-вызов Resend API, не через Cloudflare Email Sending binding (последний требует ручной верификации каждого адресата и не годится для писем произвольным пользователям).
-- **stylist-svelte** — библиотека компонентов, потребляется как `workspace:*`; в разработке подключается напрямую по исходникам через alias `$stylist` (см. «Работа с `stylist-svelte`» ниже).
+- **stylist-svelte** — полный готовый пакет, включая приватный домен `wbd`, подключённый через `portal:../.stylist/lib/stylist-svelte`. Алиас `$stylist` указывает в `dist` пакета.
 
 ## Структура репозитория
 
@@ -40,10 +40,11 @@ SvelteKit-приложение, развёрнутое на Cloudflare Workers �
 
 ## Setup
 
-Выполняется из корня монорепозитория (`yarn install` там же линкует `stylist-svelte` как workspace-зависимость):
+Требуются Node.js 24.11+ и Yarn 4.13.0. Сначала доставьте полный пакет в
+`../.stylist/lib/stylist-svelte`, затем выполните из каталога этого проекта:
 
 ```bash
-yarn install
+yarn install --mode=skip-build
 ```
 
 ## Development
@@ -67,11 +68,19 @@ yarn deploy    # build + wrangler deploy
 
 ## Работа с `stylist-svelte`
 
-`stylist-svelte` — не папка этого проекта, а отдельный git-submodule (`packages/stylist-svelte` → `github.com/Godmy/stylist-svelte`), независимо версионируемая библиотека компонентов со своим публикационным пайплайном (`svelte-package`, `publint`, `prepublishOnly`). Формально возможны два способа его подключения:
+Зависимость `portal:../.stylist/lib/stylist-svelte` связывает сайт с готовым
+пакетом на D:. Импорты `$stylist/<domain>/...` и `stylist-svelte` используют
+собранный `dist`, включая домен `wbd`. Исходный checkout и сабмодули библиотеки
+сайту не нужны; разработка и сборка идут в `D:/2026/vps/stylist`.
+Публичный npm-пакет не заменяет полную сборку с приватными доменами.
 
-- **Публичный API пакета** (`import { X } from 'stylist-svelte'`) — резолвится через `node_modules/stylist-svelte` (симлинк на пакет, yarn workspaces) и его `exports`/`svelte`-поле на собранный `dist/index.js`. Требует пересборки `dist` (`yarn workspace stylist-svelte build`) при каждой правке компонента.
-- **Alias `$stylist`** (указывает напрямую на `../stylist-svelte/src/lib`, настроен в `vite.config.ts` и `svelte.config.js`, с добавлением корня `stylist-svelte` в `server.fs.allow`) — обходит `dist`, резолвится прямо на исходный `.svelte`/`.ts`-файл конкретного компонента: `$stylist/<domain>/component/<joint>/<family>/index.svelte`, типы/функции — `$stylist/<domain>/type/object/<family>` или `$stylist/<domain>/function/transform/<family>` (без расширения, резолвится на `index.ts`).
+После доставки новой сборки выполните из корня Cloudflare:
 
-**В приложении используется `$stylist`**, который разрешается в `dist` полной сборки `../.stylist/lib/stylist-svelte`. Зависимость `portal:` связывает сайт с готовым пакетом на D:, включая домен `wbd`; рабочие исходники библиотеки сайту не нужны. Они находятся в `D:/2026/vps/stylist`. После доставки новой сборки выполните `yarn stylist:update weoracle` из корня Cloudflare.
+```powershell
+yarn stylist:update weoracle
+```
+
+Обновление сохраняет временные файлы на D:, не собирает библиотеку и не
+публикует сайт. При необходимости Дмитрий перезапускает dev-сервер.
 
 После изменения биндингов в `wrangler.jsonc` нужно перегенерировать типы: `yarn cf-typegen` (пишет `worker-configuration.d.ts`, тип `Env`, используемый в `src/app.d.ts` как `App.Platform.env`).
